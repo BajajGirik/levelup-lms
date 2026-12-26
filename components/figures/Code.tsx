@@ -17,7 +17,7 @@ export function Code({ figure, onDone }: ToyProps<CodeFigure>) {
   const unit = (w - 64) / steps.length;
   const x = useMotionValue(0);
   const trail = useTransform(x, (v) => v + 32);
-  const grab = useRef<{ x: number; from: number; moved: boolean } | null>(null);
+  const grab = useRef<{ x: number; from: number; at: number; moved: boolean } | null>(null);
   const done = useRef(false);
 
   const land = (i: number, settle = true) => {
@@ -97,7 +97,7 @@ export function Code({ figure, onDone }: ToyProps<CodeFigure>) {
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             x.stop();
-            grab.current = { x: e.clientX, from: x.get(), moved: false };
+            grab.current = { x: e.clientX, from: x.get(), at, moved: false };
           }}
           onPointerMove={(e) => {
             const g = grab.current;
@@ -107,10 +107,11 @@ export function Code({ figure, onDone }: ToyProps<CodeFigure>) {
             x.set(Math.max(0, Math.min(w - 64, g.from + e.clientX - g.x)));
             land(Math.round(x.get() / unit), false);
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
             const g = grab.current;
             grab.current = null;
-            if (g?.moved) land(at);
+            // A finger slips a little on most taps. Unless it reached another step or pulled back, it was a tap.
+            if (g?.moved && (at !== g.at || e.clientX - g.x < -12)) land(at);
             else next();
           }}
           onPointerCancel={() => ((grab.current = null), land(at))}

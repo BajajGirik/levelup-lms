@@ -44,7 +44,11 @@ export function Flow({ figure, onDone }: ToyProps<FlowFigure>) {
   };
   const from = step && pos(step.from), to = step && pos(step.to);
   // The message waits just outside its sender, already on the way.
-  const rest = from && to ? { x: from.x + (to.x - from.x) * 0.36, y: from.y + (to.y - from.y) * 0.4 } : { x: 0, y: 0 };
+  // Side by side there is no room between the places, so it waits next to the line, on the open side.
+  const level = !tall && !!from && !!to && Math.abs(to.y - from.y) < 60;
+  const rest = !from || !to ? { x: 0, y: 0 }
+    : level ? { x: (from.x + to.x) / 2, y: from.y + (from.y < h / 2 ? 110 : -110) }
+    : { x: from.x + (to.x - from.x) * 0.36, y: from.y + (to.y - from.y) * 0.4 };
   const angle = from && to ? Math.atan2(to.y - from.y, to.x - from.x) : 0;
 
   // The first message leans towards its target once, to say which way it wants to go.
@@ -135,7 +139,8 @@ export function Flow({ figure, onDone }: ToyProps<FlowFigure>) {
                   onDrag={(_, i) => setAimed(towards(i.offset.x, i.offset.y))}
                   onDragEnd={(_, i) => {
                     setTimeout(() => (moved.current = false));
-                    if (towards(i.offset.x + i.velocity.x * 0.15, i.offset.y + i.velocity.y * 0.15)) return send();
+                    // A tap that slipped a little is still a tap.
+                    if (Math.hypot(i.offset.x, i.offset.y) < 14 || towards(i.offset.x + i.velocity.x * 0.15, i.offset.y + i.velocity.y * 0.15)) return send();
                     setAimed(false);
                     animate(x, 0, toss);
                     animate(y, 0, toss);

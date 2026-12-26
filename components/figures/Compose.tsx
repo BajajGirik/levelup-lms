@@ -89,7 +89,8 @@ export function Compose({ figure, onDone }: ToyProps<ComposeFigure>) {
                 onDrag={(_, p) => setOver(near(p.point.x - window.scrollX, p.point.y - window.scrollY))}
                 onDragEnd={(_, p) => {
                   setTimeout(() => (dragged.current = false));
-                  if (near(p.point.x - window.scrollX, p.point.y - window.scrollY)) choose(i);
+                  // A tap that slipped a little is still a tap.
+                  if (Math.hypot(p.offset.x, p.offset.y) < 14 || near(p.point.x - window.scrollX, p.point.y - window.scrollY)) choose(i);
                   setOver(false);
                 }}
                 onClick={() => !dragged.current && choose(i)}
