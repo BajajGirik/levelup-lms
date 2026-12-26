@@ -1,16 +1,23 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { connection } from "next/server";
+import devContent from "@/content/dev.json";
+import pmContent from "@/content/pm.json";
+import peContent from "@/content/pe.json";
+import devLessons from "@/lessons/dev.json";
+import pmLessons from "@/lessons/pm.json";
+import peLessons from "@/lessons/pe.json";
 import { weatherLab } from "./weather-lab";
 import { LEVELS, type Beat, type Course, type Entry, type Figure, type Lesson, type Level, type RoleId, type Teach } from "./types";
 
 /**
- * The only place that knows where the course comes from. Today: JSON files beside this app, read
- * on every request so an edit shows on reload. Later: a database. Keep the signature of getCourse
- * and nothing else in the app has to change.
+ * The only place that knows where the course comes from. Today: JSON files built into the site, so
+ * new content goes live with a deploy. Later: a database. Keep the signature of getCourse and
+ * nothing else in the app has to change.
  */
-const ROOT = process.env.COURSE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "..");
+const files: Record<RoleId, { content: unknown; lessons: unknown }> = {
+  dev: { content: devContent, lessons: devLessons },
+  pm: { content: pmContent, lessons: pmLessons },
+  pe: { content: peContent, lessons: peLessons },
+};
 
 const roles: Course["roles"] = [
   { id: "dev", name: "Software developer", goal: "Build software that holds up when real people use it." },
@@ -24,17 +31,15 @@ type RawConcept = { id: string; title: string; level: Level; kind: string; summa
 type RawLesson = Lesson & { id: string };
 
 export async function getCourse(): Promise<Course> {
-  await connection();
-  const perRole = await Promise.all(roles.map((r) => readRole(r.id)));
-  return { roles, entries: perRole.flat(), lab: weatherLab };
+  return { roles, entries: roles.flatMap((r) => readRole(r.id)), lab: weatherLab };
 }
 
-async function readRole(role: RoleId): Promise<Entry[]> {
-  const content = await readJson<{ concepts: RawConcept[] }>(`content/${role}.json`);
-  const written = await readJson<{ lessons: RawLesson[] }>(`lessons/${role}.json`);
-  const lessons = new Map((written?.lessons ?? []).filter(isPlayable).map((l) => [l.id, l]));
+function readRole(role: RoleId): Entry[] {
+  const content = files[role].content as { concepts: RawConcept[] };
+  const written = files[role].lessons as { lessons: RawLesson[] };
+  const lessons = new Map(written.lessons.filter(isPlayable).map((l) => [l.id, l]));
 
-  return (content?.concepts ?? [])
+  return content.concepts
     .filter((c) => LEVELS.includes(c.level))
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level))
     .map((c) => {
@@ -42,16 +47,6 @@ async function readRole(role: RoleId): Promise<Entry[]> {
       const lesson = l ? { promise: l.promise, beats: l.beats, recap: l.recap } : c.sections?.length ? plainLesson(c, c.sections) : undefined;
       return { id: c.id, role, level: c.level, kind: c.kind, title: c.title, summary: c.summary, needs: c.needs ?? [], lesson };
     });
-}
-
-/** A lesson file can be missing or half written while someone is working on it. That must not break the site. */
-async function readJson<T>(file: string): Promise<T | null> {
-  try {
-    return JSON.parse(await readFile(path.join(/* turbopackIgnore: true */ ROOT, file), "utf8")) as T;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") console.warn(`Skipped ${file}: ${(err as Error).message}`);
-    return null;
-  }
 }
 
 /** Sections written as an article become one beat each, followed by the concept's own questions. */

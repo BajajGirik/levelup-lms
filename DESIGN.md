@@ -31,4 +31,4 @@ Avoid: cream paper with serif and terracotta, near-black with a neon accent, pur
 Playful and physical: things are picked up, thrown, snap, and settle with springs. Motion explains (a request really travels to the server) or responds to a touch; nothing loops for decoration and nothing blocks a fast learner from moving on. With reduced-motion set, everything still works through simple fades.
 
 ## Tech
-`app/`: Next.js App Router, TypeScript, pnpm, the `motion` package. Port 3200. Progress in localStorage for now. Content is read through one module (`lib/course.ts`), because it will come from a database later and nothing else should have to change.
+The repo root is the app: Next.js App Router, TypeScript, pnpm, the `motion` package. Port 3200. Progress in localStorage for now. Content is read through one module (`lib/course.ts`), because it will come from a database later and nothing else should have to change.
