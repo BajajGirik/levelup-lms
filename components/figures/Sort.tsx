@@ -63,11 +63,17 @@ export function Sort({ figure, onDone }: ToyProps<SortFigure>) {
     });
   };
 
-  const under = (px: number, py: number) =>
-    buckets.find((b) => {
-      const r = bins.current[b.id]!.getBoundingClientRect();
-      return px > r.left - 10 && px < r.right + 10 && py > r.top - 10 && py < r.bottom + 60;
-    })?.id;
+  /** The bin the pointer is in, or the nearest one if it only just missed. */
+  const under = (px: number, py: number) => {
+    const [near] = buckets
+      .map((b) => {
+        const r = bins.current[b.id]!.getBoundingClientRect();
+        return { id: b.id, dx: Math.max(r.left - px, px - r.right, 0), dy: Math.max(r.top - py, py - r.bottom, 0), below: py > r.bottom };
+      })
+      .filter((m) => m.dx < 10 && m.dy < (m.below ? 60 : 10))
+      .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+    return near?.id;
+  };
 
   return (
     <div className="toy sort" data-done={!item}>

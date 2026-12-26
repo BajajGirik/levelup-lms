@@ -46,14 +46,14 @@ export function Compose({ figure, onDone }: ToyProps<ComposeFigure>) {
     <div className="toy compose" data-done={done}>
       <p className="prompt">{prompt}</p>
       <p className="sentence">
-        {template.split(/(\{[^}]+\})/).map((part, k) => {
-          const s = slots.find((x) => part === `{${x.id}}`);
+        {template.split(/(\{[^}]+\}[.,;:!?"”]*)/).map((part, k) => {
+          const s = slots.find((x) => part.startsWith(`{${x.id}}`));
           if (!s) return <Fragment key={k}>{part}</Fragment>;
           const c = chosen[s.id];
           const fits = good(s.id);
           return (
+            <span key={k} className="keep">
             <button
-              key={k}
               ref={(el) => { gaps.current[s.id] = el; }}
               className="gap"
               data-active={active === s.id && !done}
@@ -68,6 +68,8 @@ export function Compose({ figure, onDone }: ToyProps<ComposeFigure>) {
                 </motion.span>
               )}
             </button>
+            {part.slice(s.id.length + 2)}
+            </span>
           );
         })}
       </p>
